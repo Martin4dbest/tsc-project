@@ -571,9 +571,7 @@ export async function getSalesCommissionWorkflow() {
     profilesRes.error ||
     salesRes.error ||
     payoutsRes.error ||
-    itemsRes.error ||
-    transfersRes.error ||
-    transferItemsRes.error
+    itemsRes.error
   ) {
     console.error("Commission workflow load error:", {
       commissions: commissionsRes.error?.message,
