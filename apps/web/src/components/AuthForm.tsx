@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -22,6 +22,20 @@ export default function AuthForm({
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [salespersonId, setSalespersonId] = useState("");
+  const [salespersons, setSalespersons] = useState<
+    { user_id: string; salesperson_code: string; full_name: string }[]
+  >([]);
+
+  const isRegister = mode === "register";
+  const isAdmin = accountType === "admin";
+
+  useEffect(() => {
+    if (!isRegister) return;
+    supabase.rpc("tsc_list_active_salespersons").then(({ data }) => {
+      if (data) setSalespersons(data);
+    });
+  }, [isRegister]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -29,8 +43,6 @@ export default function AuthForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const isRegister = mode === "register";
-  const isAdmin = accountType === "admin";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,6 +60,7 @@ export default function AuthForm({
             data: {
               full_name: fullName.trim(),
               phone: phone.trim(),
+              salesperson_id: salespersonId || null,
             },
           },
         });
@@ -132,6 +145,8 @@ export default function AuthForm({
 
       if (isAdmin) {
         router.replace("/admin");
+      } else if (profile.role === "salesperson") {
+        router.replace("/dashboard/salesperson");
       } else if (profile.role === "traveller") {
         router.replace("/dashboard");
       } else {
@@ -222,6 +237,20 @@ export default function AuthForm({
                 onChange={(event) => setPhone(event.target.value)}
                 required
               />
+
+              <label htmlFor="salesperson">Salesperson who assisted you (Optional)</label>
+              <select
+                id="salesperson"
+                value={salespersonId}
+                onChange={(event) => setSalespersonId(event.target.value)}
+              >
+                <option value="">No salesperson</option>
+                {salespersons.map((person) => (
+                  <option key={person.user_id} value={person.user_id}>
+                    {person.full_name} ({person.salesperson_code})
+                  </option>
+                ))}
+              </select>
             </>
           )}
 

@@ -85,6 +85,16 @@ export default async function AdminDashboard() {
       status: "Open module",
     },
     {
+      title: "Sales Management",
+      description: "Manage field salespersons, park registrations, attribution and commission records.",
+      href: "/admin/sales",
+      icon: "♧",
+      color: "orange",
+      label: "Field sales operations",
+      available: true,
+      status: "Open module",
+    },
+    {
       title: "Journey Monitoring",
       description: "Monitor activated journeys, trip activity and traveller movement.",
       href: "/admin/journeys",
@@ -189,6 +199,10 @@ export default async function AdminDashboard() {
               <span>♙</span> Travellers
             </a>
           )}
+
+          <a href="/admin/sales" className="tsc-nav-link">
+            <span>♧</span> Sales Management
+          </a>
 
           {journeyAccess.authorized && (
             <a href="/admin/journeys" className="tsc-nav-link">

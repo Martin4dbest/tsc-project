@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -26,6 +26,17 @@ export default function AuthScreen({ mode }: AuthScreenProps) {
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [salespersonId, setSalespersonId] = useState('');
+  const [salespersons, setSalespersons] = useState<
+    { user_id: string; salesperson_code: string; full_name: string }[]
+  >([]);
+
+  useEffect(() => {
+    if (!isRegister) return;
+    supabase.rpc('tsc_list_active_salespersons').then(({ data }) => {
+      if (data) setSalespersons(data);
+    });
+  }, [isRegister]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -66,6 +77,7 @@ export default function AuthScreen({ mode }: AuthScreenProps) {
               data: {
                 full_name: fullName.trim(),
                 phone: phone.trim(),
+                salesperson_id: salespersonId || null,
               },
             },
           });
@@ -144,6 +156,11 @@ export default function AuthScreen({ mode }: AuthScreenProps) {
 
       if (profile.role === 'admin' || profile.role === 'super_admin') {
         router.replace('/admin/payments');
+        return;
+      }
+
+      if (profile.role === 'salesperson') {
+        router.replace('/salesperson');
         return;
       }
 
@@ -248,6 +265,47 @@ export default function AuthScreen({ mode }: AuthScreenProps) {
                   editable={!loading}
                   accessibilityLabel="Phone number"
                 />
+
+                <Text style={styles.label}>Salesperson who assisted you (Optional)</Text>
+                <View style={{ gap: 8, marginBottom: 12 }}>
+                  <Pressable
+                    onPress={() => setSalespersonId('')}
+                    disabled={loading}
+                    style={{
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: salespersonId === '' ? '#D4A72C' : '#D5DCE5',
+                      borderRadius: 10,
+                      backgroundColor: salespersonId === '' ? '#FFF8E5' : '#FFFFFF',
+                    }}
+                  >
+                    <Text style={{ color: '#253247', fontWeight: '600' }}>
+                      No salesperson
+                    </Text>
+                  </Pressable>
+
+                  {salespersons.map((person) => (
+                    <Pressable
+                      key={person.user_id}
+                      onPress={() => setSalespersonId(person.user_id)}
+                      disabled={loading}
+                      style={{
+                        padding: 12,
+                        borderWidth: 1,
+                        borderColor: salespersonId === person.user_id ? '#D4A72C' : '#D5DCE5',
+                        borderRadius: 10,
+                        backgroundColor: salespersonId === person.user_id ? '#FFF8E5' : '#FFFFFF',
+                      }}
+                    >
+                      <Text style={{ color: '#253247', fontWeight: '600' }}>
+                        {person.full_name}
+                      </Text>
+                      <Text style={{ color: '#6B7789', fontSize: 12 }}>
+                        {person.salesperson_code}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
               </>
             ) : null}
 

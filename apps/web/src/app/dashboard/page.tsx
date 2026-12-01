@@ -327,6 +327,7 @@ async function TravellerDashboardContent() {
     redirect("/login?reason=suspended");
   }
 
+  if (profile.role === "salesperson") redirect("/dashboard/salesperson");
   if (profile.role !== "traveller") redirect("/admin");
 
   const fullName = profile.full_name?.trim() || "John Joe";

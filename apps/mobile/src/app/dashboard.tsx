@@ -236,6 +236,11 @@ export default function DashboardScreen() {
           return;
         }
 
+        if (data.role === 'salesperson') {
+          router.replace('/salesperson');
+          return;
+        }
+
         if (data.role !== 'traveller') {
           await supabase.auth.signOut();
           router.replace('/login');
