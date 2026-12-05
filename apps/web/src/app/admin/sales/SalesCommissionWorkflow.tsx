@@ -85,8 +85,8 @@ export default function SalesCommissionWorkflow() {
   const [notes, setNotes] = useState("");
   const [tab, setTab] = useState<"pending" | "approved" | "paid">("pending");
   const [feedback, setFeedback] = useState("");
-  const [transferReference, setTransferReference] = useState("");
-  const [transferStatus, setTransferStatus] = useState("");
+  const [, setTransferReference] = useState("");
+  const [, setTransferStatus] = useState("");
   const [isPending, startTransition] = useTransition();
 
   async function refresh() {
@@ -146,7 +146,11 @@ export default function SalesCommissionWorkflow() {
     startTransition(async () => {
       setFeedback("");
       const result = await approveSalesCommission(id);
-      setFeedback(result?.success ? "Commission approved." : result?.error || "Approval failed.");
+      setFeedback(
+        result?.success
+          ? "Commission approved."
+          : result?.error || "Approval failed."
+      );
       if (result?.success) await refresh();
     });
   }
@@ -156,14 +160,20 @@ export default function SalesCommissionWorkflow() {
     startTransition(async () => {
       setFeedback("");
       const result = await voidSalesCommission(id);
-      setFeedback(result?.success ? "Commission voided." : result?.error || "Unable to void.");
+      setFeedback(
+        result?.success
+          ? "Commission voided."
+          : result?.error || "Unable to void."
+      );
       if (result?.success) await refresh();
     });
   }
 
   function handlePayout() {
     if (!selectedSalesperson || !selected.length || !reference.trim()) {
-      setFeedback("Select a salesperson, commissions and enter a payment reference.");
+      setFeedback(
+        "Select a salesperson, commissions and enter a payment reference."
+      );
       return;
     }
 
@@ -176,7 +186,11 @@ export default function SalesCommissionWorkflow() {
         notes: notes.trim(),
       });
 
-      setFeedback(result?.success ? "Payout successfully recorded." : result?.error || "Payout failed.");
+      setFeedback(
+        result?.success
+          ? "Payout successfully recorded."
+          : result?.error || "Payout failed."
+      );
       if (result?.success) {
         setSelectedIds([]);
         setReference("");
@@ -185,8 +199,6 @@ export default function SalesCommissionWorkflow() {
       }
     });
   }
-
-  const card = "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm";
 
   function handleBankTransfer() {
     if (!selectedSalesperson || !selected.length) {
@@ -210,76 +222,101 @@ export default function SalesCommissionWorkflow() {
       }
     });
   }
-  function handleVerifyTransfer(reference: string) {
+
+  function handleVerifyTransfer(ref: string) {
     startTransition(async () => {
       setFeedback("");
-      const r = await verifySalesCommissionBankTransfer(reference);
+      const r = await verifySalesCommissionBankTransfer(ref);
       setFeedback(r?.message || r?.error || "");
       if (r?.success) await refresh();
     });
   }
 
-  const button =
-    "rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opacity-50";
+  const card =
+    "rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5";
+  const btnBase =
+    "inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
   const input =
-    "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#153D8A] focus:ring-2 focus:ring-[#153D8A]/10";
 
   return (
-    <section className="mt-8 space-y-5 rounded-3xl border border-indigo-100 bg-gradient-to-br from-slate-50 to-indigo-50/50 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="mt-6 space-y-5 rounded-2xl border border-[#153D8A]/15 bg-white p-4 shadow-2xs sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <h2 className="text-xl font-black text-slate-900 sm:text-2xl">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-[#153D8A]/10 px-2 py-0.5 text-[11px] font-semibold text-[#153D8A]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F28C28]" />
+            Commission Payouts
+          </span>
+          <h2 className="mt-1.5 text-lg font-bold tracking-tight text-[#0B2457] sm:text-xl">
             Commission Management
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Review, approve and pay salesperson commissions.
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+            Review, approve, and settle salesperson commissions.
           </p>
         </div>
+
         <button
+          type="button"
           onClick={refresh}
           disabled={loading || isPending}
-          className={`${button} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`}
+          className={`${btnBase} border border-slate-200 bg-white text-[#0B2457] hover:bg-slate-50`}
         >
           ↻ Refresh
         </button>
       </div>
 
+      {/* Summary Counts */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          ["Pending Approval", pending.length, "text-amber-700"],
-          ["Approved", approved.length, "text-indigo-700"],
-          ["Paid Commissions", paid.length, "text-emerald-700"],
-          ["Voided", voided.length, "text-slate-500"],
-        ].map(([label, value, color]) => (
-          <div key={String(label)} className={card}>
-            <p className="text-xs font-semibold text-slate-500">{label}</p>
-            <p className={`mt-2 text-2xl font-black ${color}`}>{value}</p>
-          </div>
-        ))}
+        <div className={card}>
+          <p className="text-xs font-medium text-slate-500">Pending Approval</p>
+          <p className="mt-1.5 text-2xl font-bold text-[#b96312] tabular-nums">
+            {pending.length}
+          </p>
+        </div>
+        <div className={card}>
+          <p className="text-xs font-medium text-slate-500">Approved</p>
+          <p className="mt-1.5 text-2xl font-bold text-[#153D8A] tabular-nums">
+            {approved.length}
+          </p>
+        </div>
+        <div className={card}>
+          <p className="text-xs font-medium text-slate-500">Paid Commissions</p>
+          <p className="mt-1.5 text-2xl font-bold text-emerald-700 tabular-nums">
+            {paid.length}
+          </p>
+        </div>
+        <div className={card}>
+          <p className="text-xs font-medium text-slate-500">Voided</p>
+          <p className="mt-1.5 text-2xl font-bold text-slate-500 tabular-nums">
+            {voided.length}
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      {/* Compact Stage Tabs */}
+      <div className="inline-flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
         {(["pending", "approved", "paid"] as const).map((key) => (
           <button
             key={key}
+            type="button"
             onClick={() => setTab(key)}
-            className={`${button} ${
+            className={`w-fit shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               tab === key
-                ? "bg-indigo-700 text-white shadow"
-                : "border border-slate-200 bg-white text-slate-600"
+                ? "bg-[#153D8A] text-white shadow-2xs"
+                : "text-slate-600 hover:bg-white hover:text-[#0B2457]"
             }`}
           >
             {key === "pending"
               ? `Pending (${pending.length})`
               : key === "approved"
-                ? `Approved (${approved.length})`
-                : `Paid History (${payouts.length})`}
+              ? `Approved (${approved.length})`
+              : `Paid History (${payouts.length})`}
           </button>
         ))}
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-indigo-100 bg-white px-4 py-3 text-sm font-medium text-indigo-800">
+        <div className="rounded-xl border border-[#153D8A]/20 bg-[#153D8A]/5 px-4 py-2.5 text-xs font-semibold text-[#0B2457] sm:text-sm">
           {feedback}
         </div>
       )}
@@ -291,48 +328,66 @@ export default function SalesCommissionWorkflow() {
       ) : tab === "pending" ? (
         <div className="space-y-3">
           {pending.length === 0 ? (
-            <div className={card + " text-center text-slate-500"}>
+            <div className={`${card} text-center text-sm text-slate-500`}>
               No commissions awaiting approval.
             </div>
-          ) : pending.map((c) => (
-            <div key={c.id} className={card}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-bold text-slate-900">{c.salesperson_name || "Salesperson"}</p>
-                  <p className="text-xs text-slate-500">{c.salesperson_code || ""}</p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    Traveller: <strong>{c.traveller_name || "Traveller"}</strong>
+          ) : (
+            pending.map((c) => (
+              <div key={c.id} className={card}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-[#0B2457]">
+                      {c.salesperson_name || "Salesperson"}
+                    </p>
+                    {c.salesperson_code && (
+                      <p className="font-mono text-xs text-[#b96312]">
+                        {c.salesperson_code}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-sm text-slate-700">
+                      Traveller:{" "}
+                      <strong>{c.traveller_name || "Traveller"}</strong>
+                    </p>
+                    {c.traveller_phone && (
+                      <p className="text-xs text-slate-500 tabular-nums">
+                        {c.traveller_phone}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-xs text-slate-400">
+                      {dateLabel(c.created_at)}
+                    </p>
+                  </div>
+                  <p className="text-lg font-bold text-[#b96312] tabular-nums">
+                    {money(c.commission_amount, c.currency)}
                   </p>
-                  <p className="text-xs text-slate-500">{c.traveller_phone || ""}</p>
-                  <p className="mt-2 text-xs text-slate-400">{dateLabel(c.created_at)}</p>
                 </div>
-                <p className="text-lg font-black text-amber-700">
-                  {money(c.commission_amount, c.currency)}
-                </p>
+
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleApprove(c.id)}
+                    className={`${btnBase} bg-[#153D8A] text-white hover:bg-[#0B2457]`}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleVoid(c.id)}
+                    className={`${btnBase} border border-rose-200 bg-white text-rose-600 hover:bg-rose-50`}
+                  >
+                    Void
+                  </button>
+                </div>
               </div>
-              <div className="mt-4 flex gap-2">
-                <button
-                  disabled={isPending}
-                  onClick={() => handleApprove(c.id)}
-                  className={`${button} flex-1 bg-emerald-600 text-white hover:bg-emerald-700`}
-                >
-                  Approve
-                </button>
-                <button
-                  disabled={isPending}
-                  onClick={() => handleVoid(c.id)}
-                  className={`${button} border border-red-200 bg-white text-red-600 hover:bg-red-50`}
-                >
-                  Void
-                </button>
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       ) : tab === "approved" ? (
         <div className="space-y-4">
           <div className={card}>
-            <label className="mb-2 block text-sm font-bold text-slate-700">
+            <label className="mb-1.5 block text-xs font-bold text-[#0B2457]">
               Salesperson for payout
             </label>
             <select
@@ -345,7 +400,9 @@ export default function SalesCommissionWorkflow() {
             >
               <option value="">Select salesperson…</option>
               {salespersonOptions.map(([id, name]) => (
-                <option key={id} value={id}>{name}</option>
+                <option key={id} value={id}>
+                  {name}
+                </option>
               ))}
             </select>
           </div>
@@ -354,62 +411,88 @@ export default function SalesCommissionWorkflow() {
             <>
               <div className="space-y-2">
                 {approvedForPerson.map((c) => (
-                  <label key={c.id} className={`${card} flex cursor-pointer items-start gap-3`}>
-                    <input
-                      type="checkbox"
-                      className="mt-1 h-4 w-4 accent-indigo-600"
-                      checked={selectedIds.includes(c.id)}
-                      onChange={() => toggleSelected(c.id)}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold text-slate-800">{c.traveller_name || "Traveller"}</p>
-                      <p className="text-xs text-slate-500">{dateLabel(c.approved_at || c.created_at)}</p>
+                  <label
+                    key={c.id}
+                    className={`${card} flex cursor-pointer items-center justify-between gap-3 transition hover:border-[#153D8A]/30`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-[#153D8A]"
+                        checked={selectedIds.includes(c.id)}
+                        onChange={() => toggleSelected(c.id)}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#0B2457]">
+                          {c.traveller_name || "Traveller"}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {dateLabel(c.approved_at || c.created_at)}
+                        </p>
+                      </div>
                     </div>
-                    <strong className="text-indigo-700">{money(c.commission_amount, c.currency)}</strong>
+                    <strong className="shrink-0 text-sm font-bold text-[#153D8A] tabular-nums">
+                      {money(c.commission_amount, c.currency)}
+                    </strong>
                   </label>
                 ))}
                 {approvedForPerson.length === 0 && (
-                  <div className={`${card} text-center text-slate-500`}>
+                  <div className={`${card} text-center text-sm text-slate-500`}>
                     No approved commissions for this salesperson.
                   </div>
                 )}
               </div>
 
               {selected.length > 0 && (
-                <div className={`${card} space-y-4 border-indigo-200`}>
-                  <div className="flex justify-between gap-3">
-                    <span className="font-bold text-slate-700">
-                      {selected.length} commissions selected
+                <div className={`${card} space-y-3.5 border-[#153D8A]/20`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-slate-700">
+                      {selected.length} selected
                     </span>
-                    <strong className="text-xl text-indigo-700">{money(selectedTotal)}</strong>
+                    <strong className="text-lg font-bold text-[#153D8A] tabular-nums">
+                      {money(selectedTotal)}
+                    </strong>
                   </div>
+
                   <input
                     className={input}
                     placeholder="Payment reference (required)"
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
                   />
+
                   <textarea
                     className={input}
                     placeholder="Payment notes (optional)"
-                    rows={3}
+                    rows={2}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                   />
-                  <button
-                    disabled={isPending || !reference.trim()}
-                    onClick={handlePayout}
-                    className={`${button} w-full bg-indigo-700 text-white hover:bg-indigo-800`}
-                  >
-                    {isPending ? "Processing…" : `Record Payout · ${money(selectedTotal)}`}
-                  </button>
-                  <button
-                    disabled={isPending || !selected.length}
-                    onClick={handleBankTransfer}
-                    className={`${button} w-full bg-emerald-700 text-white hover:bg-emerald-800`}
-                  >
-                    {isPending ? "Processing…" : `Initiate Bank Transfer · ${money(selectedTotal)}`}
-                  </button>
+
+                  {/* Medium-sized buttons stacked in a column */}
+                  <div className="flex flex-col items-start gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={isPending || !reference.trim()}
+                      onClick={handlePayout}
+                      className={`${btnBase} bg-[#153D8A] text-white hover:bg-[#0B2457]`}
+                    >
+                      {isPending
+                        ? "Processing…"
+                        : `Record Payout · ${money(selectedTotal)}`}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isPending || !selected.length}
+                      onClick={handleBankTransfer}
+                      className={`${btnBase} bg-[#F28C28] font-bold text-[#0B2457] hover:bg-[#e07d1d]`}
+                    >
+                      {isPending
+                        ? "Processing…"
+                        : `Initiate Bank Transfer · ${money(selectedTotal)}`}
+                    </button>
+                  </div>
                 </div>
               )}
             </>
@@ -418,113 +501,176 @@ export default function SalesCommissionWorkflow() {
       ) : (
         <div className="space-y-3">
           {payouts.length === 0 ? (
-            <div className={`${card} text-center text-slate-500`}>No payouts recorded yet.</div>
-          ) : payouts.map((p) => (
-            <div key={p.id} className={card}>
-              <div className="flex flex-wrap justify-between gap-3">
-                <div>
-                  <p className="font-bold text-slate-900">{p.salesperson_name || "Salesperson"}</p>
-                  <p className="text-xs text-slate-500">{p.salesperson_code || ""}</p>
-                  <p className="mt-1 text-xs text-slate-500">Ref: {p.payout_reference || "—"}</p>
-                  <p className="text-xs text-slate-400">{dateLabel(p.paid_at)}</p>
-                </div>
-                <strong className="text-lg text-emerald-700">{money(p.amount, p.currency)}</strong>
-              </div>
-              {p.notes && (
-                <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{p.notes}</p>
-              )}
-              <div className="mt-3 border-t border-slate-100 pt-3">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Included commissions
-                </p>
-                {(p.commissions || []).map((c) => (
-                  <div key={c.id} className="flex justify-between gap-3 py-1 text-sm">
-                    <span className="text-slate-600">{c.traveller_name || "Traveller"}</span>
-                    <span className="font-semibold text-slate-700">{money(c.commission_amount, c.currency)}</span>
-                  </div>
-                ))}
-                <p className="mt-2 text-xs text-slate-400">
-                  Recorded by: {p.recorder_name || "Admin"}
-                </p>
-              </div>
+            <div className={`${card} text-center text-sm text-slate-500`}>
+              No payouts recorded yet.
             </div>
-          ))}
+          ) : (
+            payouts.map((p) => (
+              <div key={p.id} className={card}>
+                <div className="flex flex-wrap justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-[#0B2457]">
+                      {p.salesperson_name || "Salesperson"}
+                    </p>
+                    {p.salesperson_code && (
+                      <p className="font-mono text-xs text-[#b96312]">
+                        {p.salesperson_code}
+                      </p>
+                    )}
+                    <p className="mt-1 text-xs text-slate-500">
+                      Ref: {p.payout_reference || "—"}
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      {dateLabel(p.paid_at)}
+                    </p>
+                  </div>
+                  <strong className="text-lg font-bold text-emerald-700 tabular-nums">
+                    {money(p.amount, p.currency)}
+                  </strong>
+                </div>
+
+                {p.notes && (
+                  <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 sm:text-sm">
+                    {p.notes}
+                  </p>
+                )}
+
+                <div className="mt-3 border-t border-slate-100 pt-3">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Included commissions
+                  </p>
+                  {(p.commissions || []).map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex justify-between gap-3 py-1 text-xs sm:text-sm"
+                    >
+                      <span className="text-slate-600">
+                        {c.traveller_name || "Traveller"}
+                      </span>
+                      <span className="font-semibold text-slate-800 tabular-nums">
+                        {money(c.commission_amount, c.currency)}
+                      </span>
+                    </div>
+                  ))}
+                  <p className="mt-2 text-xs text-slate-400">
+                    Recorded by: {p.recorder_name || "Admin"}
+                  </p>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
-      <div className="mt-6 space-y-4 rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5">
+
+      {/* Bank Transfer History */}
+      <div className="mt-6 space-y-4 rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-black text-slate-900">Bank Transfer History</h3>
-            <p className="text-sm text-slate-500">Paystack commission transfers and verification</p>
+            <h3 className="text-base font-bold text-[#0B2457]">
+              Bank Transfer History
+            </h3>
+            <p className="text-xs text-slate-500">
+              Paystack commission transfers and verification
+            </p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-700">
+          <span className="w-fit shrink-0 rounded-full bg-[#153D8A]/10 px-3 py-1 text-xs font-semibold text-[#153D8A] tabular-nums">
             {transfers.length} transfers
           </span>
         </div>
 
         {transfers.length === 0 ? (
-          <div className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-slate-200 bg-white p-5 text-center text-xs text-slate-500 sm:text-sm">
             No bank transfers recorded yet.
           </div>
-        ) : transfers.map((t) => (
-          <div key={t.id} className="rounded-xl border border-slate-200 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-bold text-slate-900">{t.salesperson_name || "Salesperson"}</p>
-                <p className="text-xs text-slate-500">{t.salesperson_code || ""}</p>
-                <p className="mt-2 break-all text-xs text-slate-500">Ref: {t.reference}</p>
-                <p className="text-xs text-slate-400">{dateLabel(t.created_at || t.initiated_at)}</p>
-                {t.paystack_transfer_code && (
-                  <p className="mt-1 text-xs text-slate-500">Paystack code: {t.paystack_transfer_code}</p>
-                )}
-              </div>
-              <div className="text-right">
-                <strong className="text-xl text-slate-900">{money(t.amount, t.currency)}</strong>
-                <p className={`mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-bold ${
-                  t.status === "success"
-                    ? "bg-emerald-100 text-emerald-700"
-                    : t.status === "failed"
-                      ? "bg-red-100 text-red-700"
-                      : t.status === "reversed"
-                        ? "bg-amber-100 text-amber-700"
-                        : "bg-blue-100 text-blue-700"
-                }`}>
-                  {t.status.toUpperCase()}
-                </p>
-              </div>
-            </div>
-
-            {t.failure_reason && (
-              <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                {t.failure_reason}
-              </p>
-            )}
-
-            <div className="mt-3 border-t border-slate-100 pt-3">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                Included commissions ({t.items?.length || 0})
-              </p>
-              {(t.items || []).map((item) => (
-                <div key={item.id} className="flex flex-wrap justify-between gap-2 py-1 text-sm">
-                  <span className="text-slate-600">
-                    {item.commission?.traveller_name || item.commission_id}
-                  </span>
-                  <span className="font-semibold text-slate-700">{money(item.amount, t.currency)}</span>
+        ) : (
+          transfers.map((t) => (
+            <div
+              key={t.id}
+              className="rounded-xl border border-slate-200 bg-white p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-bold text-[#0B2457]">
+                    {t.salesperson_name || "Salesperson"}
+                  </p>
+                  {t.salesperson_code && (
+                    <p className="font-mono text-xs text-[#b96312]">
+                      {t.salesperson_code}
+                    </p>
+                  )}
+                  <p className="mt-1.5 break-all text-xs text-slate-500">
+                    Ref: {t.reference}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {dateLabel(t.created_at || t.initiated_at)}
+                  </p>
+                  {t.paystack_transfer_code && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Paystack code: {t.paystack_transfer_code}
+                    </p>
+                  )}
                 </div>
-              ))}
-            </div>
 
-            {(t.status === "pending" || t.status === "processing") && (
-              <button
-                disabled={isPending}
-                onClick={() => handleVerifyTransfer(t.reference)}
-                className={`${button} mt-3 w-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}
-              >
-                {isPending ? "Verifying…" : "↻ Verify Transfer Status"}
-              </button>
-            )}
-          </div>
-        ))}
+                <div className="text-right">
+                  <strong className="text-lg font-bold text-[#0B2457] tabular-nums">
+                    {money(t.amount, t.currency)}
+                  </strong>
+                  <div>
+                    <span
+                      className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        t.status === "success"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : t.status === "failed"
+                          ? "bg-rose-100 text-rose-700"
+                          : t.status === "reversed"
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-[#153D8A]/10 text-[#153D8A]"
+                      }`}
+                    >
+                      {t.status.toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {t.failure_reason && (
+                <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700 sm:text-sm">
+                  {t.failure_reason}
+                </p>
+              )}
+
+              <div className="mt-3 border-t border-slate-100 pt-3">
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Included commissions ({t.items?.length || 0})
+                </p>
+                {(t.items || []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap justify-between gap-2 py-1 text-xs sm:text-sm"
+                  >
+                    <span className="text-slate-600">
+                      {item.commission?.traveller_name || item.commission_id}
+                    </span>
+                    <span className="font-semibold text-slate-800 tabular-nums">
+                      {money(item.amount, t.currency)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {(t.status === "pending" || t.status === "processing") && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleVerifyTransfer(t.reference)}
+                  className={`${btnBase} mt-3 border border-[#153D8A]/20 bg-[#153D8A]/5 text-[#153D8A] hover:bg-[#153D8A]/10`}
+                >
+                  {isPending ? "Verifying…" : "↻ Verify Transfer Status"}
+                </button>
+              )}
+            </div>
+          ))
+        )}
       </div>
     </section>
   );
