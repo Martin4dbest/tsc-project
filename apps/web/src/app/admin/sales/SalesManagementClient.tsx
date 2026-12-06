@@ -535,10 +535,11 @@ export default function SalesManagementClient({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] text-left">
+            <table className="w-full min-w-[1050px] text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-[#153D8A]/[0.03] text-[11px] font-semibold uppercase tracking-wider text-[#153D8A]">
                   <th className="px-6 py-2.5">Salesperson</th>
+                  <th className="px-4 py-2.5">Email</th>
                   <th className="px-4 py-2.5">Code</th>
                   <th className="px-4 py-2.5 text-right">Travellers</th>
                   <th className="px-4 py-2.5 text-right">This Month</th>
@@ -569,6 +570,12 @@ export default function SalesManagementClient({
                         </div>
                       </div>
                     </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      <span className="block max-w-[220px] truncate" title={person.email || ""}>
+                        {person.email || "Not available"}
+                      </span>
+                    </td>
+
 
                     <td className="px-4 py-3">
                       <span className="rounded border border-[#F28C28]/30 bg-orange-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-[#b96312]">
@@ -635,7 +642,7 @@ export default function SalesManagementClient({
                 {filteredSalespersons.length === 0 && (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={9}
                       className="px-6 py-10 text-center text-xs text-slate-400"
                     >
                       No matching salespersons found.

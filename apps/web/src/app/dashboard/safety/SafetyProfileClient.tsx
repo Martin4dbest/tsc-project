@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import IntraCityTravellerPanel from "./IntraCityTravellerPanel";
 import {
   addSafetyContact,
   deleteSafetyContact,
@@ -454,6 +455,8 @@ export default function SafetyProfileClient({
           🛡️ Safety Protection
         </span>
       </nav>
+
+      <IntraCityTravellerPanel />
 
       {/* Safety Hero Header */}
       <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#071D49] via-[#103568] to-[#164a83] p-6 text-white shadow-xl sm:p-8">

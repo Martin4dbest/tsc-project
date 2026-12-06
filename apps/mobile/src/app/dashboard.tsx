@@ -142,6 +142,17 @@ const CORE_MODULES: GridModule[] = [
     route: '/safety',
   },
   {
+    id: 'intra-city',
+    title: 'Intra-City Cover',
+    subtitle: 'Daily, weekly, monthly and annual city protection',
+    tag: 'Protection',
+    icon: 'shield-checkmark',
+    color: '#D97706',
+    softBg: 'rgba(245, 158, 11, 0.12)',
+    route: '/intra-city',
+  },
+
+  {
     id: 'payments',
     title: 'Payments',
     subtitle: 'Transaction history & receipts',

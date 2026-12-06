@@ -6,6 +6,7 @@ import { requireAdminPermission } from "@/lib/admin-permissions";
 import { signOut } from "@/app/actions";
 import { getProtectionMonitoringData } from "./protection-actions";
 import ProtectionManagementClient from "./ProtectionManagementClient";
+import IntraCityAdminPanel from "./IntraCityAdminPanel";
 
 export const instant = false;
 
@@ -165,7 +166,10 @@ export default async function ProtectionManagementPage() {
               <a href="/admin">Return to Command Centre</a>
             </section>
           ) : (
+            <>
+            <IntraCityAdminPanel />
             <ProtectionManagementClient data={data} />
+            </>
           )}
 
           <footer className="tsc-dashboard-footer">

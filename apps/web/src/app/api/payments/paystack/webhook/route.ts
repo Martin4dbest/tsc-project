@@ -6,7 +6,6 @@ import {
   verifyPaystackTransaction,
 } from "@/lib/payments/paystack";
 
-
 export async function POST(request: NextRequest) {
   try {
     const rawBody = await request.text();
@@ -58,61 +57,129 @@ export async function POST(request: NextRequest) {
 
     const { data: payment, error: paymentError } = await admin
       .from("tsc_payment_records")
-      .select("id, purpose, provider, status")
+      .select(
+        "id, traveller_id, purpose, provider, status, amount_minor, currency_code, provider_transaction_id, metadata"
+      )
       .eq("reference", reference)
       .maybeSingle();
 
-    if (paymentError || !payment) {
+    if (paymentError) {
+      console.error("Webhook payment lookup failed:", paymentError.message);
+      return NextResponse.json(
+        { error: "Unable to load payment record." },
+        { status: 500 }
+      );
+    }
+
+    if (!payment) {
       return NextResponse.json({ received: true });
     }
 
-    if (
-      payment.provider !== "paystack" ||
-      payment.purpose !== "wallet_funding" ||
-      payment.status === "succeeded"
-    ) {
+    if (payment.provider !== "paystack") {
       return NextResponse.json({ received: true });
     }
 
-    // Do not trust webhook payload amounts. Independently verify with Paystack.
+    if (payment.status === "succeeded") {
+      return NextResponse.json({
+        received: true,
+        alreadyProcessed: true,
+      });
+    }
+
+    if (payment.status !== "pending") {
+      return NextResponse.json({ received: true });
+    }
+
+    // Never trust the webhook payload alone. Verify directly with Paystack.
     const verification = await verifyPaystackTransaction(reference);
     const transaction = verification.data!;
 
     if (
       transaction.status !== "success" ||
-      transaction.reference !== reference
+      transaction.reference !== reference ||
+      Number(transaction.amount) !== Number(payment.amount_minor) ||
+      transaction.currency !== payment.currency_code
     ) {
       return NextResponse.json(
-        { error: "Paystack transaction is not confirmed." },
+        { error: "Paystack transaction amount, currency or reference is not confirmed." },
         { status: 409 }
       );
     }
 
-    const { error: creditError } = await admin.rpc(
-      "tsc_wallet_credit_verified_paystack",
-      {
-        p_reference: reference,
-        p_provider_transaction_id: String(transaction.id),
-        p_metadata: {
-          gateway_response: transaction.gateway_response || null,
-          channel: transaction.channel || null,
-          paid_at: transaction.paid_at || null,
-          source: "paystack_webhook",
-        },
-      }
-    );
+    const metadata = (payment.metadata ?? {}) as Record<string, unknown>;
 
-    if (creditError) {
-      console.error("Webhook wallet credit failed:", creditError.message);
-      return NextResponse.json(
-        { error: "Wallet credit could not be completed." },
-        { status: 500 }
+    // Existing wallet funding workflow.
+    if (payment.purpose === "wallet_funding") {
+      const { error: creditError } = await admin.rpc(
+        "tsc_wallet_credit_verified_paystack",
+        {
+          p_reference: reference,
+          p_provider_transaction_id: String(transaction.id),
+          p_metadata: {
+            gateway_response: transaction.gateway_response || null,
+            channel: transaction.channel || null,
+            paid_at: transaction.paid_at || null,
+            source: "paystack_webhook",
+          },
+        }
       );
+
+      if (creditError) {
+        console.error("Webhook wallet credit failed:", creditError.message);
+
+        return NextResponse.json(
+          { error: "Wallet credit could not be completed." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        received: true,
+        credited: true,
+      });
     }
 
-    return NextResponse.json({ received: true, credited: true });
+    // Intra-City subscription activation.
+    if (
+      payment.purpose === "service_payment" &&
+      metadata.product_type === "intra_city"
+    ) {
+      const { data: subscriptionId, error: activationError } =
+        await admin.rpc("tsc_activate_intra_city_subscription", {
+          p_reference: reference,
+          p_provider_transaction_id: String(transaction.id),
+          p_metadata: {
+            gateway_response: transaction.gateway_response || null,
+            channel: transaction.channel || null,
+            paid_at: transaction.paid_at || null,
+            source: "paystack_webhook",
+          },
+        });
+
+      if (activationError) {
+        console.error(
+          "Webhook Intra-City activation failed:",
+          activationError.message
+        );
+
+        return NextResponse.json(
+          { error: "Subscription activation could not be completed." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        received: true,
+        subscriptionActivated: true,
+        subscriptionId,
+      });
+    }
+
+    // Do not process other service-payment types through this workflow.
+    return NextResponse.json({ received: true });
   } catch (error) {
     console.error("Paystack webhook error:", error);
+
     return NextResponse.json(
       { error: "Webhook processing failed." },
       { status: 500 }

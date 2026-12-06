@@ -1,3 +1,4 @@
+import { signOut } from "@/app/actions";
 import { connection } from "next/server";
 export const instant = false;
 import { Suspense } from "react";
@@ -100,6 +101,11 @@ async function SalespersonDashboardContent() {
             <Link href="/dashboard" className="block rounded-xl px-4 py-3 text-sm text-blue-100 hover:bg-white/10">
               ← Main Dashboard
             </Link>
+            <form action={signOut} className="pt-3">
+              <button type="submit" className="w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-red-300 transition hover:bg-red-500/10 hover:text-red-200">
+                ↪ Logout
+              </button>
+            </form>
           </nav>
 
           <div className="mt-12 rounded-2xl border border-orange-300/20 bg-orange-400/10 p-4">
