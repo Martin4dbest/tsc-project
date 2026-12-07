@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 type Props = {
   searchParams: Promise<{
     reference?: string;
@@ -5,9 +7,7 @@ type Props = {
   }>;
 };
 
-export default async function MobilePaymentCallbackPage({
-  searchParams,
-}: Props) {
+async function MobilePaymentCallbackContent({ searchParams }: Props) {
   const params = await searchParams;
   const reference = params.reference?.trim() || "";
   const isIntraCity = params.flow === "intra_city";
@@ -15,7 +15,9 @@ export default async function MobilePaymentCallbackPage({
   const deepLink =
     isIntraCity && reference
       ? `tsc://intra-city-payment?reference=${encodeURIComponent(reference)}`
-      : null;
+      : reference
+        ? `tsc://wallet-payment?reference=${encodeURIComponent(reference)}`
+        : null;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
@@ -30,7 +32,7 @@ export default async function MobilePaymentCallbackPage({
               Payment received
             </h1>
             <p className="mt-3 text-slate-600">
-              Return to the TSC app to verify your Intra-City protection subscription.
+              Return to the TSC app to verify your payment.
             </p>
             <a
               href={deepLink}
@@ -51,5 +53,21 @@ export default async function MobilePaymentCallbackPage({
         </div>
       )}
     </main>
+  );
+}
+
+function CallbackFallback() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+      <p className="text-slate-600">Confirming your payment...</p>
+    </main>
+  );
+}
+
+export default function MobilePaymentCallbackPage(props: Props) {
+  return (
+    <Suspense fallback={<CallbackFallback />}>
+      <MobilePaymentCallbackContent searchParams={props.searchParams} />
+    </Suspense>
   );
 }
