@@ -316,7 +316,7 @@ export default function Home() {
                         <div className="h-1.5 w-4/5 rounded-full bg-gradient-to-r from-[#E98012] to-[#FBBF24]" />
                       </div>
                       <div className="flex items-center justify-between text-[10px] text-slate-300 sm:text-[11px]">
-                        <span>GUO Coaches · Air · SUV · Rail</span>
+                        <span>Coaches · Air · SUV · Rail</span>
                         <span className="font-semibold text-[#FBBF24]">
                           Travel Smart.
                         </span>
